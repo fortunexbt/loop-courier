@@ -109,7 +109,7 @@ export function explainChance(night, opening, moves, chance) {
   const before = at.upcoming();
   const after = spliced(before, chance.splice);
   return {
-    gained, lost,
+    gained, lost, stops: before,
     lapBefore: lap(before), lapAfter: lap(after),
     lastCall: Math.max(0, ...gained.map((entry) => entry.call)),
     known: chance.seemed > 0,

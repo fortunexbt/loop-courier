@@ -190,6 +190,7 @@ function startPlan(stops = null) {
   shown = null;
   takenOver = -1;
   proposal = null;
+  scene.moveRider("mine", null, 0, 0, true);
   history = [];
   loop = stops ?? [];
   setMode("plan");
@@ -281,10 +282,11 @@ function commit() {
   const time = toTick(shift.time) * TICK;
   const { splice } = proposal;
   shift.advance(time);
+  const before = shift.upcoming();
   // The courier may have reached the next door inside that last fraction of a minute.
   try { shift.splice(splice); } catch { proposal = null; layTape(); return; }
   moves.push({ time, splice });
-  radio = `${describeSplice(night, splice)}. Done.`;
+  radio = `${describeSplice(night, splice, before)}. Done.`;
   proposal = null;
   picked = -1;
   paused = false;
@@ -441,8 +443,8 @@ function renderOpening() {
     point ? `At ${clock(point.minute)}, one splice was worth ${money(point.gain)}`
       : study.done ? `No single splice would have beaten ${made}` : `Riding every splice this night could have had`,
     paragraphs([
-      point ? `${lead} Then all ${count} splices open that night were ridden to midnight, one at a time. This one paid most: ${lower(describeSplice(night, point.splice))}.` : `${lead} ${count} splices tried so far.`,
-      solverLine(),
+      point ? `${lead} Then all ${count} splices open that night were ridden to midnight, one at a time. This one paid most: ${lower(describeSplice(night, point.splice, point.reason.stops))}.` : `${lead} ${count} splices tried so far.`,
+      `${point ? (point.seemed > 0 ? `On the orders called by then it already looked ${money(point.seemed)} better. ` : "Nothing on the radio by then gave it away. ") : ""}${solverLine()}`,
     ]),
     (point ? button("take", `Take over at ${clock(point.minute)}`, "key") : "") + button("plan", "Plan your own loop", point ? "plain" : "key"),
   );
@@ -461,7 +463,7 @@ function renderScrub() {
   words(
     `${clock(scrub)}`,
     paragraphs(best?.gain > 0
-      ? [`Best splice still open: ${lower(describeSplice(night, best.splice))}, worth ${money(best.gain)}.`,
+      ? [`Best splice still open: ${lower(describeSplice(night, best.splice, /** @type {Shift} */ (replay(night, shown.opening, shown.moves, Math.round(scrub))).upcoming()))}, worth ${money(best.gain)}.`,
         best.seemed > 0 ? `On the orders called by then it looked ${money(best.seemed)} better.` : "On the orders called by then it did not look worth making."]
       : [entry ? "No splice left at this minute would have earned more." : "Still riding this one out."]),
     best?.gain > 0 ? button("takeScrub", `Take over at ${clock(scrub)}`, "key") : button("plan", "Plan your own loop"),
@@ -497,7 +499,7 @@ function renderRide() {
   if (proposal) {
     const { gain } = proposal;
     words(
-      describeSplice(night, proposal.splice),
+      describeSplice(night, proposal.splice, shift.upcoming()),
       paragraphs([tapeLeft() <= 0 ? "No tape left to splice with." : `${gain === 0 ? "Worth nothing yet" : gain > 0 ? `Worth ${money(gain)} more` : `Costs ${money(-gain)}`} on the orders you have heard.`]),
       proposal.held ? "" : button("commit", "Splice", "key", tapeLeft() <= 0 ? "disabled" : "") + button("cancel", "Leave it"),
     );
@@ -520,7 +522,7 @@ function renderReportDesk() {
   words(
     point ? `Your night turned at ${clock(point.minute)}` : study.done ? "No single splice would have done better" : "Riding every splice you could have made",
     point
-      ? paragraphs([`${describeSplice(night, point.splice)}: worth ${money(point.gain)} more. ${point.opened < point.minute ? `It was open from ${clock(point.opened)}.` : ""}`, ...explainPoint(night, point)])
+      ? paragraphs([`${describeSplice(night, point.splice, point.reason.stops)}: worth ${money(point.gain)} more. ${point.opened < point.minute ? `It was open from ${clock(point.opened)}.` : ""}`, ...explainPoint(night, point)])
       : paragraphs([`${study.tried.toLocaleString("en-GB")} tried${study.done ? ", from the first minute to the last." : " so far."}`]),
     (point ? button("take", `Take over at ${clock(point.minute)}`, "key") : "") + button("again", "Ride it again") + button("sheet", "Full report", "plain narrow"),
   );
@@ -557,7 +559,7 @@ function renderReport() {
       <tr><th scope="row">Of which lost to the night’s conditions</th><td>${Math.round(minutesDelayed(run))}</td><td>${Math.round(minutesDelayed(best))}</td></tr>
     </tbody></table>
     ${lost.length ? `<h3>The ${lost.length === 1 ? "order" : `${lost.length} orders`} that got away</h3><ul class="why">${lost.map((order) => `<li><b>${errand(night, order)}, ${money(order.fee)}.</b> ${explain(run, order.id)}${best.status[order.id] === DELIVERED ? ` The solver was there at ${clock(best.doneAt[order.id])}.` : " The solver missed it too."}</li>`).join("")}</ul>` : ""}
-    ${edit.splice ? `<h3>Your opening loop</h3><p>${edit.stay === run.earned ? "Without a splice it would have made the same." : `Without your splices it would have made ${money(edit.stay)}.`} One change before dispatch, ${lower(describeSplice(night, edit.splice))}, would have made that ${money(edit.earned)}.</p>` : ""}
+    ${edit.splice ? `<h3>Your opening loop</h3><p>${edit.stay === run.earned ? "Without a splice it would have made the same." : `Without your splices it would have made ${money(edit.stay)}.`} One change before dispatch, ${lower(describeSplice(night, edit.splice, shown.opening))}, would have made that ${money(edit.earned)}.</p>` : ""}
     ${!counted ? `<h3>Now from 20:00</h3><p>Ride the whole night to put a result on the week.</p><div class="actions">${button("plan", "Plan your own loop", "key")}</div>`
     : last ? `<h3>The week</h3><p>${weekLine(nightsDone)}</p><div class="actions">${button("share", "Share this ride", "key")}${button("newCity", "Ride another city")}</div>`
     : `<h3>Before ${NIGHTS[night.index + 1].day}</h3>${chosen ? `<div class="actions">${button("nextNight", `Go to ${NIGHTS[night.index + 1].day}`, "key")}${button("share", "Share this ride")}</div>`

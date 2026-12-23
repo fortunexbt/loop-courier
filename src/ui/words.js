@@ -9,10 +9,12 @@ export const the = (night, place) => `the ${nameOf(night, place)}`;
 const list = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 export const errand = (night, order) => `${nameOf(night, order.from)} to ${nameOf(night, order.to)}`;
 
-/** @param {import("../engine/shift.js").Splice} splice */
-export function describeSplice(night, splice) {
+/** @param {import("../engine/shift.js").Splice} splice @param {number[]} stops the loop it changes */
+export function describeSplice(night, splice, stops) {
   if (splice.kind === "insert") return `Add ${the(night, splice.stop)} after ${the(night, splice.after)}`;
   if (splice.kind === "drop") return `Skip ${the(night, splice.stop)}`;
+  // Reversing all but one stop of a loop leaves the same streets, ridden the other way.
+  if (stops.indexOf(splice.to) - stops.indexOf(splice.from) >= stops.length - 2) return "Turn round and ride the loop the other way";
   return `Flip the run from ${the(night, splice.from)} to ${the(night, splice.to)}`;
 }
 
@@ -27,7 +29,7 @@ export function explainPoint(night, point) {
   const lines = [];
   if (gained.length) {
     const tight = gained.reduce((a, b) => (b.due - b.at < a.due - a.at ? b : a));
-    lines.push(`It delivers ${list(gained.map(say))}${gained.length > 1 ? `. The closest is ${say(tight)}` : ""}, at the door ${clock(tight.at)} for a ${clock(tight.due)} deadline.`);
+    lines.push(`It delivers ${list(gained.map(say))}${gained.length > 1 ? `. The tightest is ${say(tight)}` : ""}, at the door ${clock(tight.at)} for a ${clock(tight.due)} deadline.`);
   }
   if (lost.length) lines.push(`It gives up ${list(lost.map(say))}.`);
   const change = lapAfter - lapBefore;

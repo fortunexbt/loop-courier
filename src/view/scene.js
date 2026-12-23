@@ -114,8 +114,10 @@ export function createScene(canvas, { reduced }) {
       const key = ([a, b]) => (a < b ? `${a}-${b}` : `${b}-${a}`);
       const before = new Set(pairs(loop).map(key));
       const after = new Set(pairs(next).map(key));
+      // The same streets the other way round: every leg is news.
+      const turned = before.size === after.size && [...after].every((leg) => before.has(leg));
       for (const pair of pairs(loop)) if (!after.has(key(pair))) lay(legLine(pair[0], pair[1], phase), STYLE.cut, 2);
-      for (const pair of pairs(next)) lay(legLine(pair[0], pair[1], phase), before.has(key(pair)) ? STYLE.quiet : STYLE.fresh, before.has(key(pair)) ? 2.4 : 3.2);
+      for (const pair of pairs(next)) lay(legLine(pair[0], pair[1], phase), before.has(key(pair)) && !turned ? STYLE.quiet : STYLE.fresh, before.has(key(pair)) && !turned ? 2.4 : 3.2);
     } else if (loop) for (const [a, b] of pairs(loop)) lay(legLine(a, b, phase), quiet ? STYLE.quiet : STYLE.mine, 2.6);
     for (let index = 0; index + 1 < open.length; index += 1) lay(legLine(open[index], open[index + 1], phase), STYLE.mine, 2.6);
     if (open.length && reach) lay(reachLine(open[open.length - 1], reach), STYLE.fresh, 2.2);
@@ -140,7 +142,7 @@ export function createScene(canvas, { reduced }) {
 
   /** Glide a rider towards its simulated spot; lean comes from how fast it is turning. */
   function moveRider(name, spot, seconds, bag, jump) {
-    if (!spot) { riders[name] = null; return; }
+    if (!spot) { riders[name] = null; if (name === "mine") trail.length = 0; return; }
     const to = groundSpot(spot);
     let rider = riders[name];
     if (!rider || jump) {
@@ -175,13 +177,14 @@ export function createScene(canvas, { reduced }) {
   }
 
   function shots() {
-    const portrait = width - insets.left - insets.right < (height - insets.top - insets.bottom) * 1.25;
+    // Decided by the window, not by the space left over, so the city never turns between modes.
+    const portrait = width <= 760 && height > width;
     const model = { x: WORLD.width / 2, y: WORLD.height / 2, z: 0, reach: 2500, pitch: portrait ? 1.05 : 0.97, yaw: portrait ? -Math.PI / 2 : 0, lens: 0.32 };
     const { mine } = riders;
     const heading = mine ? Math.atan2(mine.dy, mine.dx) + Math.PI / 2 : 0;
     const base = model.yaw;
     const close = mine
-      ? { x: mine.x + mine.dx * 26, y: mine.y + mine.dy * 26, z: 7, reach: 125, pitch: 0.42, yaw: base + Math.atan2(Math.sin(heading - base), Math.cos(heading - base)), lens: 0.8 }
+      ? { x: mine.x + mine.dx * (portrait ? 9 : 26), y: mine.y + mine.dy * (portrait ? 9 : 26), z: 7, reach: 125, pitch: 0.42, yaw: base + Math.atan2(Math.sin(heading - base), Math.cos(heading - base)), lens: 0.8 }
       : { ...model, reach: 900, pitch: 0.6 };
     return { model, close, portrait };
   }
@@ -288,7 +291,6 @@ export function createScene(canvas, { reduced }) {
     hop() { const { mine } = riders; if (mine && !reduced) mine.hopSpeed = 26; },
     spark() { if (!reduced) flash = 0.35; },
     rider: (name) => riders[name],
-    clearTrail() { trail.length = 0; },
   };
 }
 /** @typedef {ReturnType<typeof createScene>} Scene */
