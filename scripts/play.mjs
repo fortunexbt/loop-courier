@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createCity } from "../src/engine/city.js";
 import { createNight } from "../src/engine/night.js";
+import { encodeRun } from "../src/engine/replay.js";
 import { solve } from "../src/engine/solver.js";
 import { launchBrowser } from "./browser-engine.mjs";
 
@@ -150,8 +151,9 @@ try {
   });
 
   await step("a shared ride opens on that ride", async () => {
-    const page = await visit("?seed=METRO-7&night=1&run=adgj~go.ib");
-    assert.equal((await state(page)).run.split("~")[0], "adgj");
+    const code = encodeRun([0, 3, 6, 9], [{ time: 42.5, splice: { kind: "insert", stop: 1, after: 6 } }]);
+    const page = await visit(`?seed=METRO-7&night=1&run=${encodeURIComponent(code)}`);
+    assert.equal((await state(page)).run, code);
     assert.match(await page.locator("#detail").innerText(), /A friend rode this night/);
     await page.context().close();
   });
