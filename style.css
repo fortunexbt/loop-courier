@@ -189,6 +189,8 @@ dialog .field .key { background: var(--ink); color: var(--strip); }
   .pin .wait i { width: 7px; height: 9px; }
   #report { display: none; inset: 0; width: auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); }
   [data-sheet] #report { display: block; }
+  /* The full report lists every order, so the desk keeps the curve and gives the city the room. */
+  [data-mode="report"] .rows { display: none; }
   .close-sheet { margin-bottom: 16px; }
   #report .actions { padding-top: 12px; }
 }

@@ -22,7 +22,7 @@ The ceiling is proven. It is the most a courier could earn who knew everything, 
 
 ## The turning point
 
-After a shift the coach goes back to every minute, tries every splice that was legal there, and rides each one out to midnight. That is usually between 10,000 and 25,000 complete shifts. It reports the splice worth the most and the last minute it was still worth that much.
+After a shift the coach goes back to every minute, tries every splice that was legal there, and rides each one out to midnight. That's about 15,000 rides for a typical shift. It reports the splice worth the most and the last minute it was still worth that much.
 
 It judges the splice twice. Once on what happened, and once on only the orders the radio had called by then. The second number is what "you could have known" means. On some nights the radio hadn't told you enough.
 
