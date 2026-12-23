@@ -20,7 +20,10 @@ export function createScene(canvas, { reduced }) {
   /** @type {import("../engine/night.js").Night} */
   let night;
   let legCache = new Map();
+  /** Screen edges the desk and the report take up. `insets` glides towards `wanted`. */
   let insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let wanted = insets;
+  let gliding = false;
   let [width, height, ratio] = [1, 1, 1];
   let scale = 1;
   let matrix = new Float32Array(16);
@@ -185,6 +188,13 @@ export function createScene(canvas, { reduced }) {
   let smoothYaw = null;
 
   function aim(seconds) {
+    const pull = reduced ? 1 : 1 - Math.exp(-seconds * 9);
+    gliding = false;
+    for (const side of /** @type {const} */ (["top", "right", "bottom", "left"])) {
+      const gap = wanted[side] - insets[side];
+      if (Math.abs(gap) < 0.5) insets[side] = wanted[side];
+      else { insets[side] += gap * pull; gliding = true; }
+    }
     const { model, close } = shots();
     const aspect = width / height;
     const flat = matrixFor(model, aspect);
@@ -257,7 +267,8 @@ export function createScene(canvas, { reduced }) {
     three: Boolean(renderer),
     setNight, setTape, frame, toScreen, toGround, legAt, moveRider,
     resize(nextWidth, nextHeight, nextInsets) {
-      width = nextWidth; height = nextHeight; insets = nextInsets;
+      if (width !== nextWidth || height !== nextHeight) insets = { ...nextInsets };
+      width = nextWidth; height = nextHeight; wanted = nextInsets;
       ratio = Math.min(window.devicePixelRatio || 1, 2);
       // Four samples a pixel at 2x is plenty of picture; cap the work on very large windows.
       const budget = Math.min(1, Math.sqrt(3.4e6 / (width * height * ratio * ratio)));
@@ -267,10 +278,8 @@ export function createScene(canvas, { reduced }) {
     setScale(next) { scale = next; },
     /** 1 beside the courier, 0 at the model view. */
     get closeness() { return closeness; },
-    get settled() { return closeness === 0; },
+    get settled() { return closeness === 0 && !gliding; },
     get scale() { return scale; },
-    get insets() { return insets; },
-    set insets(next) { insets = next; },
     fly(seconds = 1.6) { if (!reduced) { flight = 0; flightSeconds = seconds; smoothYaw = null; } },
     set follow(on) { wantFollow = on; },
     get follow() { return wantFollow; },

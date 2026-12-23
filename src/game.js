@@ -155,6 +155,7 @@ function finished(stops, made, by) {
 /** @param {"opening" | "report"} where @param {Run} run @param {ReturnType<typeof readDaily>} [known] */
 function showRun(where, run, known = null) {
   shown = run;
+  shift = null;
   proposal = null;
   picked = -1;
   scrub = -1;
@@ -537,6 +538,7 @@ function renderReport() {
   const nightsDone = week.nights.filter(Boolean).length;
   const last = night.index === NIGHTS.length - 1;
   const chosen = week.kit.length > night.index;
+  const counted = Boolean(week.nights[night.index]);
   const html = `
     <h2>${beat ? `You beat the solver, ${both}` : level ? `Level with the solver at ${money(run.earned)}` : `The solver won, ${money(best.earned)} to ${money(run.earned)}`}</h2>
     <p>${takenOver >= 0 ? `This was a practice ride from ${clock(takenOver)}, so it does not count for the week. ` : ""}It rode one loop with every order known in advance.${solver.ceiling ? ` Nothing on wheels could have made more than ${money(solver.ceiling)} tonight: that is the proven ceiling for a courier who knew everything and was not tied to a loop.` : ""}</p>
@@ -547,7 +549,8 @@ function renderReport() {
     </tbody></table>
     ${lost.length ? `<h3>The ${lost.length === 1 ? "order" : `${lost.length} orders`} that got away</h3><ul class="why">${lost.map((order) => `<li><b>${errand(night, order)}, ${money(order.fee)}.</b> ${explain(run, order.id)}${best.status[order.id] === DELIVERED ? ` The solver was there at ${clock(best.doneAt[order.id])}.` : " The solver missed it too."}</li>`).join("")}</ul>` : ""}
     ${edit.splice ? `<h3>Your opening loop</h3><p>${edit.stay === run.earned ? "Without a splice it would have made the same." : `Without your splices it would have made ${money(edit.stay)}.`} One change before dispatch, ${lower(describeSplice(night, edit.splice))}, would have made that ${money(edit.earned)}.</p>` : ""}
-    ${last ? `<h3>The week</h3><p>${weekLine(nightsDone)}</p><div class="actions">${button("share", "Share this ride", "key")}${button("newCity", "Ride another city")}</div>`
+    ${!counted ? `<h3>Now from 20:00</h3><p>Ride the whole night to put a result on the week.</p><div class="actions">${button("plan", "Plan your own loop", "key")}</div>`
+    : last ? `<h3>The week</h3><p>${weekLine(nightsDone)}</p><div class="actions">${button("share", "Share this ride", "key")}${button("newCity", "Ride another city")}</div>`
     : `<h3>Before ${NIGHTS[night.index + 1].day}</h3>${chosen ? `<div class="actions">${button("nextNight", `Go to ${NIGHTS[night.index + 1].day}`, "key")}${button("share", "Share this ride")}</div>`
       : `<p>Add one thing to your kit.</p><div class="offers">${upgradesOffered(seed, night.index).map((offer) => `<button type="button" data-do="kit" data-kit="${offer.id}"><b>${offer.name}</b>${offer.detail}</button>`).join("")}</div><div class="actions">${button("share", "Share this ride")}</div>`}`}`;
   setHtml(report, html);
