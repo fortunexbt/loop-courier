@@ -1,19 +1,22 @@
 {
   "name": "loop-courier",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A seeded transit-map routing game about drawing and splicing delivery loops.",
+  "description": "Ride a delivery loop through a night city, then find the one splice that would have earned the most and take over from there.",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build-site.mjs",
-    "check": "node --check main.js && node --check game-core.js && node --check scripts/serve.mjs && node --check scripts/browser-smoke.mjs && node --check scripts/build-site.mjs && node --check progression.js && node --check scripts/experience-smoke.mjs && node --check simulation-clock.js && node --check scripts/replay-smoke.mjs && node --check scripts/interaction-smoke.mjs && node --check scripts/browser-engine.mjs && node --check economy.js && node --check scripts/strip-test-hooks.mjs",
+    "types": "tsc -p jsconfig.json",
     "test": "node --test tests/*.test.js",
-    "test:browser": "node scripts/browser-smoke.mjs && node scripts/experience-smoke.mjs && node scripts/replay-smoke.mjs && node scripts/interaction-smoke.mjs",
-    "verify": "npm run check && npm test"
+    "test:browser": "node scripts/play.mjs",
+    "verify": "npm run types && npm test",
+    "daily": "node scripts/build-daily.mjs",
+    "measure": "node scripts/measure-coach.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.64.1"
+    "playwright": "^1.64.1",
+    "typescript": "^5.9.3"
   }
 }

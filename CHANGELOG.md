@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+- New game on the same idea. You draw a loop, dispatch it and splice it while it runs, on a real street graph with parcels, a bag of three and deadlines.
+- After a shift the coach tries the splices you could have made at each minute, names the one worth most, says whether the radio had told you enough to know, and lets you take over there. `docs/coach.md` has the measurements.
+- A solver to beat (greedy insertion and large neighbourhood search) and a proven ceiling from dynamic programming. The report lays its loop over yours and shows where the minutes went.
+- A week of five nights with different conditions, and a choice of kit between them.
+- The city is a lit WebGL2 model, with a flat map where WebGL2 is missing.
+- Rides are shareable as short codes in the link.
+- Old `?seed=` links still open and give a city for that code, but the streets and orders are new. Old point scores are kept and shown in the city dialog. They aren't comparable with dollars.
+- Overpass is gone. The typeface is Anybody.
+
+## 1.1.0
 
 - Redesigned the game screen around a full-screen night transit map. The seeded 960x600 city is unchanged and fitted to any screen, turned a quarter turn on portrait phones.
 - Each city code now draws its own street plan, river and parks, and stations light up in their line color once the route serves them.
@@ -26,8 +37,6 @@
 - Pause on tab hiding and while reading the tutorial; preserve package visuals while paused.
 - Expanded unit and browser verification for progression and the full planning/retry flow.
 
-
-All notable changes to Loop Courier are documented here.
 
 ## 1.0.0 — 2026-07-22
 
