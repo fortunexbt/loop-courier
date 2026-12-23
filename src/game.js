@@ -943,7 +943,7 @@ let paces = [];
 function frame(now) {
   requestAnimationFrame(frame);
   const seconds = Math.min(0.05, (now - last) / 1000 || 0.016);
-  if (now - last < 200) paces.push(now - last);
+  paces.push(now - last);
   last = now;
   const began = performance.now();
   const weighing = Boolean(proposal) || picked >= 0 || drag?.kind === "tape";
@@ -1008,9 +1008,8 @@ function spotCache(minute) {
 
 /** Drop the internal resolution once if this machine cannot hold a steady rate. */
 function pace() {
-  if (paces.length < 150) return;
-  const sorted = paces.sort((a, b) => a - b);
-  const median = sorted[75];
+  if (paces.length < 90) return;
+  const median = paces.sort((a, b) => a - b)[45];
   paces = [];
   if (median > 26 && scene.scale > 0.55) { scene.setScale(scene.scale * 0.8); measure(); }
 }
@@ -1031,6 +1030,7 @@ Object.assign(window, {
         study: { point: study.point, tried: study.tried, done: study.done, minutes: study.minutes.length }, run: shown && encodeRun(shown.opening, shown.moves), paused, proposal: proposal && { splice: proposal.splice, gain: proposal.gain }, three: scene.three,
       };
     },
+    get settled() { return scene.settled; },
     place: (index) => { const { x, y } = night.city.places[index]; return scene.toScreen(x, y); },
     leg: (from, to) => { const stops = currentStops(); return { stops, from, to }; },
     names: () => night.city.places.map((place) => place.type.name),

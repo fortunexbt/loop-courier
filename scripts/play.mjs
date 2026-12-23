@@ -12,6 +12,7 @@ const engine = process.env.LOOP_COURIER_BROWSER || "chromium";
 await mkdir("output", { recursive: true });
 const browser = await launchBrowser();
 const problems = [];
+let three = false;
 
 async function visit(path, { phone = false, reduced = true } = {}) {
   const context = await browser.newContext({
@@ -27,7 +28,11 @@ async function visit(path, { phone = false, reduced = true } = {}) {
 }
 const state = (page) => page.evaluate(() => window.loopCourier.state);
 const studied = (page) => page.waitForFunction(() => window.loopCourier.state.study.done, null, { timeout: 120000 });
-const door = (page, index) => page.evaluate((place) => window.loopCourier.place(place), index);
+/** Where a door is on screen, once the camera has stopped moving. */
+async function door(page, index) {
+  await page.waitForFunction(() => window.loopCourier.settled);
+  return page.evaluate((place) => window.loopCourier.place(place), index);
+}
 const step = async (name, run) => { await run(); console.log(`ok ${name}`); };
 
 /** Draw through these doors in one stroke. */
@@ -66,6 +71,7 @@ try {
     const page = await visit("?seed=METRO-7");
     await studied(page);
     const before = await state(page);
+    three = before.three;
     assert.ok(before.study.point.gain > 0);
     assert.match(await page.locator("#headline").innerText(), new RegExp(`one splice was worth \\$${before.study.point.gain}`));
     await page.locator('[data-do="take"]').click();
@@ -183,7 +189,7 @@ try {
     await page.context().close();
   });
   assert.deepEqual(problems, []);
-  console.log(`All good in ${engine}.`);
+  console.log(`All good in ${engine}, ${three ? "3D model" : "flat map"}.`);
 } finally {
   await browser.close();
 }

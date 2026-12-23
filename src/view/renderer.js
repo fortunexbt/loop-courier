@@ -42,7 +42,7 @@ function paintLight(pools) {
 
 /** @param {HTMLCanvasElement} canvas */
 export function createRenderer(canvas) {
-  const context = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  const context = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true, antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!context) return null;
   const gl = context;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");

@@ -72,7 +72,7 @@ Rules that keep it honest:
 - Forecasts and "you could have known" use only orders the radio has called by that minute.
 - Any change to the city, the orders or the ride changes old links and the precomputed cities. Bump the `-v2` in the seed strings, run `npm run daily`, and say so in the changelog.
 - Saved weeks live in `loopCourierWeeks.v2`. `loopCourierRecords.v1` is from the first version and is only ever read.
-- The game must work without WebGL2 (`src/view/sketch.js`), without storage and without sound.
+- The game must work without WebGL2 or a GPU (`src/view/sketch.js`, which is what Chromium runs in CI), without storage and without sound.
 
 Design:
 

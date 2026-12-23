@@ -50,6 +50,6 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173). There is no build step in developm
 - The city is invented. So are the orders, the fees and the speeds.
 - One courier, one loop. Real dispatch has many couriers and handovers between them.
 - The coach tries splices one at a time, on whole minutes. It won't find two splices that only pay as a pair.
-- Without WebGL2 you get a flat map in place of the model.
+- Without WebGL2, or without a graphics chip to run it, you get a flat map in place of the model.
 
 The typeface is [Anybody](https://github.com/Etcetera-Type-Co/Anybody), self-hosted under the SIL Open Font License. Code is under the [MIT License](LICENSE).
