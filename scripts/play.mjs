@@ -14,10 +14,14 @@ const browser = await launchBrowser();
 const problems = [];
 let three = false;
 
-async function visit(path, { phone = false, reduced = true } = {}) {
+async function visit(path, { phone = false, reduced = true, flat = false } = {}) {
   const context = await browser.newContext({
     viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
     isMobile: phone, hasTouch: phone, deviceScaleFactor: 1, reducedMotion: reduced ? "reduce" : "no-preference",
+  });
+  if (flat) await context.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : real.call(this, kind, ...rest); };
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(`${path}: ${error.message}`));
@@ -71,7 +75,6 @@ try {
     const page = await visit("?seed=METRO-7");
     await studied(page);
     const before = await state(page);
-    three = before.three;
     assert.ok(before.study.point.gain > 0);
     assert.match(await page.locator("#headline").innerText(), new RegExp(`one splice was worth \\$${before.study.point.gain}`));
     await page.locator('[data-do="take"]').click();
@@ -180,12 +183,23 @@ try {
     await page.context().close();
   });
 
+  await step("without WebGL2 the flat map plays the same", async () => {
+    const page = await visit("?seed=METRO-7", { flat: true });
+    assert.equal((await state(page)).three, false);
+    await page.locator('[data-do="plan"]').click();
+    await draw(page, [0, 3, 6]);
+    assert.ok((await state(page)).loop.length >= 3);
+    await page.screenshot({ path: `output/flat-${engine}.png` });
+    await page.context().close();
+  });
+
   await step("with motion on, the clock runs by itself", async () => {
     const page = await visit("?seed=METRO-7", { reduced: false });
     await page.locator('[data-do="plan"]').click();
     await page.locator('[data-do="base"]').click();
     await page.locator('[data-do="dispatch"]').click();
     await page.waitForFunction(() => window.loopCourier.state.minute > 3, null, { timeout: 60000 });
+    three = (await state(page)).three;
     await page.context().close();
   });
   assert.deepEqual(problems, []);

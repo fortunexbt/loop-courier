@@ -1006,15 +1006,24 @@ function spotCache(minute) {
   return cached.spot;
 }
 
-/** Drop the internal resolution once if this machine cannot hold a steady rate. */
+/** Lower the resolution when this machine cannot hold a steady rate, and give up the 3D when it crawls. */
+let crawls = 0;
 function pace() {
-  if (paces.length < 90) return;
-  const median = paces.sort((a, b) => a - b)[45];
+  const early = paces.length === 10 && Math.min(...paces) > 140;
+  if (paces.length < 90 && !early) return;
+  const median = paces.sort((a, b) => a - b)[paces.length >> 1];
   paces = [];
-  if (median > 26 && scene.scale > 0.55) { scene.setScale(scene.scale * 0.8); measure(); }
+  if (!scene.three) return;
+  crawls = early ? crawls + 1 : 0;
+  if (crawls >= 2) scene.flatten();
+  else if (early) scene.setScale(0.5);
+  else if (median > 26 && scene.scale > 0.55) scene.setScale(scene.scale * 0.8);
+  else return;
+  measure();
 }
 
 document.addEventListener("visibilitychange", () => {
+  paces = [];
   if (document.hidden && mode === "ride") { paused = true; refresh(); }
   audio.pause(document.hidden);
 });

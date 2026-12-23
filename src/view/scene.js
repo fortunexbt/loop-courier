@@ -16,7 +16,7 @@ const ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
 export function createScene(canvas, { reduced }) {
   let renderer = null;
   try { renderer = createRenderer(canvas); } catch (error) { console.warn("3D view unavailable, drawing a flat map.", error); }
-  const sketch = renderer ? null : createSketch(canvas);
+  let sketch = renderer ? null : createSketch(canvas);
   /** @type {import("../engine/night.js").Night} */
   let night;
   let legCache = new Map();
@@ -267,7 +267,17 @@ export function createScene(canvas, { reduced }) {
   }
 
   return {
-    three: Boolean(renderer),
+    get three() { return Boolean(renderer); },
+    /** Swap the 3D model for the flat map. A canvas keeps its first kind of context, so it is replaced. */
+    flatten() {
+      if (!renderer) return;
+      renderer.gl.getExtension("WEBGL_lose_context")?.loseContext();
+      renderer = null;
+      const fresh = /** @type {HTMLCanvasElement} */ (canvas.cloneNode());
+      canvas.replaceWith(fresh);
+      sketch = createSketch(fresh);
+      sketch.setCity(night);
+    },
     setNight, setTape, frame, toScreen, toGround, legAt, moveRider,
     resize(nextWidth, nextHeight, nextInsets) {
       if (width !== nextWidth || height !== nextHeight) insets = { ...nextInsets };
