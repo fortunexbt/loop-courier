@@ -175,7 +175,7 @@ export function createScene(canvas, { reduced }) {
   }
 
   function shots() {
-    const portrait = width - insets.left - insets.right < (height - insets.top - insets.bottom) * 0.95;
+    const portrait = width - insets.left - insets.right < (height - insets.top - insets.bottom) * 1.25;
     const model = { x: WORLD.width / 2, y: WORLD.height / 2, z: 0, reach: 2500, pitch: portrait ? 1.05 : 0.97, yaw: portrait ? -Math.PI / 2 : 0, lens: 0.32 };
     const { mine } = riders;
     const heading = mine ? Math.atan2(mine.dy, mine.dx) + Math.PI / 2 : 0;
@@ -237,7 +237,7 @@ export function createScene(canvas, { reduced }) {
         rider: riders.mine, rival: riders.rival, drawn,
         area: near > 0.3 && riders.mine ? [riders.mine.x, riders.mine.y, 420, 420] : [centre.x, centre.y, 1700, 1300],
         focus: [focusY, near > 0.4 ? 0.6 : (height - insets.bottom - insets.top) / height / 2],
-        tilt: 0.85, flash, grain: reduced ? 0 : 1,
+        tilt: 0.85, near, flash, grain: reduced ? 0 : 1,
       });
     } else sketch?.draw({ matrix, tapeLines, riders, lamps });
   }

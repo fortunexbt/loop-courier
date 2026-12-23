@@ -183,12 +183,13 @@ void main() {
   gl_Position = u_flat > .5 ? vec4(lightUv(xy) * 2. - 1., 0., 1.) : u_matrix * vec4(xy, 1.5, 1.);
 }`;
 export const tapeFragment = `${COMMON}
-in vec4 v_mark; in vec2 v_xy; uniform float u_flat, u_alpha, u_drawn, u_dim; uniform vec3 u_mine; out vec4 color;
+in vec4 v_mark; in vec2 v_xy; uniform float u_flat, u_alpha, u_drawn, u_dim, u_near; uniform vec3 u_mine; out vec4 color;
 vec3 tint(float style) { return style < .5 ? u_mine : style < 1.5 ? vec3(.42, .46, .5) : style < 2.5 ? vec3(.86, 1., .16) : style < 3.5 ? vec3(1., .17, .045) : style < 4.5 ? vec3(.82, 1., .1) : u_mine; }
 void main() {
   if (v_mark.y > u_drawn && v_mark.z < .5) discard;
-  float side = abs(v_mark.x); vec3 ink = tint(v_mark.z); float a = v_mark.w;
-  if (u_flat > .5) { float glow = pow(1. - side, 2.2); if (v_mark.z > .5 && v_mark.z < 1.5) glow *= .12; color = vec4(ink * glow * a * (v_mark.z > 3.5 && v_mark.z < 4.5 ? .5 : .72) * u_dim, 1.); return; }
+  // Multisampling can carry the side just past 1, and pow() of a negative is not a number.
+  float side = min(1., abs(v_mark.x)); vec3 ink = tint(v_mark.z); float a = v_mark.w;
+  if (u_flat > .5) { float glow = pow(1. - side, 2.2); if (v_mark.z > .5 && v_mark.z < 1.5) glow *= .12; color = vec4(ink * glow * a * (v_mark.z > 3.5 && v_mark.z < 4.5 ? .3 : .72) * mix(1., .4, u_near) * u_dim, 1.); return; }
   float px = fwidth(v_mark.x); float shape = smoothstep(1., 1. - px * 1.6, side);
   float travel = v_mark.y / 15. - u_time * 1.1 + side * .42;
   float stripe = smoothstep(.0, .09, fract(travel)) * smoothstep(.40, .31, fract(travel));
@@ -249,13 +250,13 @@ precision highp float; in vec2 v_uv; uniform sampler2D u_image; uniform vec2 u_t
 void main() { vec3 c = texture(u_image, v_uv).rgb * .25;
   for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., (i & 1) == 0 ? -1. : 1.); c += texture(u_image, v_uv + o * u_texel).rgb * .1875; } color = vec4(c, 1.); }`;
 export const finishFragment = `#version 300 es
-precision highp float; in vec2 v_uv; uniform sampler2D u_image, u_bloom, u_soft; uniform float u_time, u_grain, u_tilt, u_flash; uniform vec2 u_focus; out vec4 color;
+precision highp float; in vec2 v_uv; uniform sampler2D u_image, u_bloom, u_soft; uniform float u_time, u_grain, u_tilt, u_flash, u_near; uniform vec2 u_focus; out vec4 color;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   // Focus falls off towards the near and far edges, which is what makes a street look like a model.
   float blur = u_tilt * smoothstep(u_focus.y * .72, u_focus.y * 1.6, abs(v_uv.y - u_focus.x));
   vec3 c = mix(texture(u_image, v_uv).rgb, texture(u_soft, v_uv).rgb, blur) + texture(u_bloom, v_uv).rgb * .62;
-  c *= 1.55 + u_flash;
+  c *= mix(1.55, .82, u_near) + u_flash;
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   c += (hash(gl_FragCoord.xy + fract(u_time) * 91.) - .5) * .022 * u_grain;

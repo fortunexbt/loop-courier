@@ -211,7 +211,7 @@ export function createRenderer(canvas) {
 
   /**
    * @param {{matrix: Float32Array, eye: number[], time: number, lamps: number, wet: number, rain: number, density: number, travel: number[],
-   *   shut: number, awake: number, rider: Rider | null, rival: Rider | null, drawn: number, area: number[], focus: number[], tilt: number, flash: number, grain: number}} view
+   *   shut: number, awake: number, rider: Rider | null, rival: Rider | null, drawn: number, area: number[], focus: number[], tilt: number, near: number, flash: number, grain: number}} view
    */
   function draw(view) {
     if (!screen || !lightMap || gl.isContextLost()) return;
@@ -228,7 +228,7 @@ export function createRenderer(canvas) {
 
     const tape = (flat, widen, alpha) => {
       shared(programs.tape);
-      f1("u_flat", flat); f1("u_widen", widen); f1("u_alpha", alpha); f1("u_drawn", view.drawn); f1("u_dim", 1);
+      f1("u_flat", flat); f1("u_widen", widen); f1("u_alpha", alpha); f1("u_drawn", view.drawn); f1("u_dim", 1); f1("u_near", view.near);
       gl.uniform3fv(at("u_mine"), MINE);
       if (counts.trail) { gl.bindVertexArray(trailArray); gl.drawArrays(gl.TRIANGLES, 0, counts.trail); }
       if (counts.tape) { gl.bindVertexArray(tapeArray); gl.drawArrays(gl.TRIANGLES, 0, counts.tape); }
@@ -241,7 +241,7 @@ export function createRenderer(canvas) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.blendEquation(gl.MAX);
-    tape(1, 7.5, 1);
+    tape(1, 7.5 - view.near * 3.5, 1);
     gl.blendEquation(gl.FUNC_ADD);
 
     const city = (mirror) => {
@@ -313,9 +313,9 @@ export function createRenderer(canvas) {
     gl.depthMask(false);
     // Tape shows faintly through buildings, so a street behind a tower is still readable.
     gl.disable(gl.DEPTH_TEST);
-    tape(0, 1, 0.34);
+    tape(0, 1 - view.near * 0.55, 0.34 * (1 - view.near * 0.7));
     gl.enable(gl.DEPTH_TEST);
-    tape(0, 1, 1);
+    tape(0, 1 - view.near * 0.55, 1);
     solid();
     riders(1);
     spots(1);
@@ -355,7 +355,7 @@ export function createRenderer(canvas) {
     use(programs.finish);
     surface(null, width, height);
     bind("u_image", 0, scene.image); bind("u_bloom", 1, bloom[0].image); bind("u_soft", 2, soft[2].image);
-    f1("u_time", view.time); f1("u_grain", view.grain); f1("u_tilt", view.tilt); f1("u_flash", view.flash);
+    f1("u_time", view.time); f1("u_grain", view.grain); f1("u_tilt", view.tilt); f1("u_flash", view.flash); f1("u_near", view.near);
     gl.uniform2f(at("u_focus"), view.focus[0], view.focus[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

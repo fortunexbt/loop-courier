@@ -184,7 +184,7 @@ test("on six addresses the solver finds the best loop there is", () => {
   for (const night of cases) {
     let best = 0;
     for (const loop of everyLoop([0, 1, 2, 3, 4, 5])) best = Math.max(best, new Shift(night, loop).finish().earned);
-    const found = solve(night, 40000).earned;
+    const found = solve(night).earned;
     assert.ok(found <= best);
     if (found === best) exact += 1;
   }

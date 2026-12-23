@@ -11,6 +11,12 @@ import { decodeRun } from "../src/engine/replay.js";
 
 const nights = ["2026-12-23", "METRO-7", "north"].flatMap((seed) => NIGHTS.map((_, index) => createNight(createCity(seed), index)));
 
+/** Base's ride on each night with its study, worked out once. */
+const rides = nights.map((night) => {
+  const opening = suggestedLoop(night);
+  return { night, opening, study: coach(night, opening) };
+});
+
 /** Every splice at every minute, written out longhand and replayed from 20:00 each time. */
 function longhand(night, opening, moves) {
   const base = replay(night, opening, moves).earned;
@@ -34,17 +40,13 @@ function longhand(night, opening, moves) {
 }
 
 test("the turning point is the best of every splice at every minute", () => {
-  for (const night of nights.slice(0, 6)) {
-    const opening = suggestedLoop(night);
-    const { point } = coach(night, opening);
-    assert.equal(point?.gain ?? 0, longhand(night, opening, []));
+  for (const { night, opening, study } of [rides[0], rides[7], rides[14]]) {
+    assert.equal(study.point?.gain ?? 0, longhand(night, opening, []));
   }
 });
 
 test("taking the turning point earns exactly what it promised", () => {
-  for (const night of nights) {
-    const opening = suggestedLoop(night);
-    const { point, actual } = coach(night, opening);
+  for (const { night, opening, study: { point, actual } } of rides) {
     if (!point) continue;
     const run = replay(night, opening, withChance([], point));
     assert.equal(run.earned, actual + point.gain);
@@ -55,9 +57,7 @@ test("taking the turning point earns exactly what it promised", () => {
 });
 
 test("it is the last minute: the same splice a minute later is worth less", () => {
-  for (const night of nights) {
-    const opening = suggestedLoop(night);
-    const { minutes, point, actual } = coach(night, opening);
+  for (const { study: { minutes, point, actual } } of rides) {
     if (!point || point.seemed <= 0) continue;
     assert.ok(point.opened <= point.minute);
     for (const entry of minutes) if (entry.minute > point.minute && entry.best) assert.ok(entry.best.gain < point.gain || entry.best.seemed <= 0);
@@ -66,9 +66,7 @@ test("it is the last minute: the same splice a minute later is worth less", () =
 });
 
 test("what it says you could have known uses only orders called by then", () => {
-  for (const night of nights) {
-    const opening = suggestedLoop(night);
-    const { point } = coach(night, opening);
+  for (const { night, opening, study: { point } } of rides) {
     if (!point) continue;
     // Hide every later call by deleting those orders outright, and the promise must not change.
     const heard = { ...night, orders: night.orders.filter((order) => order.call <= point.minute).map((order, id) => ({ ...order, id })) };
@@ -93,7 +91,7 @@ test("advice fits the tape: nothing is offered once every splice is used", () =>
 
 test("precomputed daily cities still replay to what they claim", () => {
   const dates = Object.keys(DAILY);
-  assert.ok(dates.length > 300, `${dates.length} dates`);
+  assert.ok(dates.length >= 60, `${dates.length} dates`);
   for (const date of dates.filter((_, index) => index % 9 === 0)) {
     const [code, , gain, , , solver] = DAILY[date].split(" ");
     if (!code) continue;

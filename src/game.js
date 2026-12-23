@@ -67,6 +67,8 @@ let heard = 0;
 let scrub = -1;
 let playhead = 0;
 let soundWanted = true;
+/** In the report: both loops together instead of the turning point. */
+let overlay = false;
 
 // Workers. Each new job replaces the last one.
 let jobs = 0;
@@ -357,7 +359,7 @@ function layTape(unroll = false) {
   }
   if (!shown) return undefined;
   const at = /** @type {Shift} */ (replay(night, shown.opening, shown.moves, minute));
-  const chance = chanceAt(minute);
+  const chance = overlay ? null : chanceAt(minute);
   const stops = at.upcoming();
   return scene.setTape({
     loop: stops, minute, unroll, quiet: mode === "report",
@@ -380,6 +382,8 @@ function chanceAt(minute) {
 
 function setMode(next) {
   mode = next;
+  overlay = false;
+  app.removeAttribute("data-sheet");
   app.dataset.mode = next;
   app.toggleAttribute("data-scrub", next === "opening" || next === "report");
   report.hidden = next !== "report";
@@ -402,10 +406,13 @@ function refresh() {
   if (!night) return;
   const daily = seed === dailySeed();
   $("cityName").textContent = daily ? "Tonight’s city" : `City ${seed}`;
-  setHtml($("week"), NIGHTS.map((spec, index) => {
+  const nightButtons = (full) => NIGHTS.map((spec, index) => {
     const result = week.nights[index];
-    return `<button type="button" data-night="${index}" ${index === night.index ? 'aria-current="true"' : ""} title="${spec.title}">${spec.day}${index === night.index ? `<span>, ${spec.title.toLowerCase()}</span>` : ""}${result ? ` <b>${money(result.earned)}</b>` : ""}</button>`;
-  }).join(""));
+    const here = index === night.index;
+    return `<button type="button" data-night="${index}" ${here ? 'aria-current="true"' : ""} title="${spec.title}">${spec.day}${full || here ? `<span>, ${spec.title.toLowerCase()}</span>` : ""}${result ? ` <b>${money(result.earned)}</b>` : ""}</button>`;
+  }).join("");
+  setHtml($("week"), nightButtons(false));
+  setHtml($("nights"), nightButtons(true));
   if (mode === "opening") renderOpening();
   else if (mode === "plan") renderPlan();
   else if (mode === "ride") renderRide();
@@ -515,7 +522,7 @@ function renderReportDesk() {
     point
       ? paragraphs([`${describeSplice(night, point.splice)}: worth ${money(point.gain)} more. ${point.opened < point.minute ? `It was open from ${clock(point.opened)}.` : ""}`, ...explainPoint(night, point)])
       : paragraphs([`${study.tried.toLocaleString("en-GB")} tried${study.done ? ", from the first minute to the last." : " so far."}`]),
-    (point ? button("take", `Take over at ${clock(point.minute)}`, "key") : "") + button("again", "Ride the night again"),
+    (point ? button("take", `Take over at ${clock(point.minute)}`, "key") : "") + button("again", "Ride it again") + button("sheet", "Full report", "plain narrow"),
   );
   board.rows({ night, heardBy: SHIFT, run: shown.shift, rival: solver?.run, minute: SHIFT, changed: point && playhead >= point.minute ? changes(point) : null });
   board.chances(study.minutes);
@@ -540,8 +547,10 @@ function renderReport() {
   const chosen = week.kit.length > night.index;
   const counted = Boolean(week.nights[night.index]);
   const html = `
+    <button type="button" class="plain close-sheet" data-do="sheet">Back to the city</button>
     <h2>${beat ? `You beat the solver, ${both}` : level ? `Level with the solver at ${money(run.earned)}` : `The solver won, ${money(best.earned)} to ${money(run.earned)}`}</h2>
-    <p>${takenOver >= 0 ? `This was a practice ride from ${clock(takenOver)}, so it does not count for the week. ` : ""}It rode one loop with every order known in advance.${solver.ceiling ? ` Nothing on wheels could have made more than ${money(solver.ceiling)} tonight: that is the proven ceiling for a courier who knew everything and was not tied to a loop.` : ""}</p>
+    <p>${takenOver >= 0 ? `This was a practice ride from ${clock(takenOver)}, so it doesn’t count for the week. ` : ""}The solver rode one loop with every order known in advance.${solver.ceiling ? ` The proven ceiling is ${money(solver.ceiling)}, for a courier who knew every order and wasn’t tied to a loop.` : ""}</p>
+    <div class="actions">${button("overlay", overlay ? "Hide the solver’s loop" : "Lay the solver’s loop over yours")}</div>
     <h3>Where the ${SHIFT} minutes went</h3>
     <table class="sums"><thead><tr><th scope="col">Minutes</th><th scope="col">You</th><th scope="col">Solver</th></tr></thead><tbody>
       ${row("Riding with a paying parcel", "paid")}${row("Riding empty", "empty")}${row("Riding with a parcel that went late", "late")}${row("At a door", "door")}
@@ -804,6 +813,8 @@ function tap(place) {
 
 /** @type {Record<string, (target: HTMLElement) => void>} */
 const actions = {
+  sheet: () => { app.toggleAttribute("data-sheet"); report.scrollTop = 0; },
+  overlay: () => { overlay = !overlay; app.removeAttribute("data-sheet"); renderReport(); layTape(); refresh(); },
   plan: () => { startPlan(); },
   take: () => { if (shown && study.point) takeOver(shown, study.point.minute); },
   takeScrub: () => {
@@ -830,7 +841,7 @@ const actions = {
 document.addEventListener("click", (event) => {
   const target = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-do], [data-night], [data-close]"));
   if (!target) return;
-  if (target.dataset.night) { openNight(Number(target.dataset.night)); return; }
+  if (target.dataset.night) { cityDialog.close(); openNight(Number(target.dataset.night)); return; }
   if ("close" in target.dataset) { target.closest("dialog")?.close(); return; }
   actions[target.dataset.do ?? ""]?.(target);
 });
@@ -912,7 +923,7 @@ function measure() {
   const { innerWidth: width, innerHeight: height } = window;
   const narrow = width <= 760;
   const top = /** @type {HTMLElement} */ (document.querySelector(".top")).offsetHeight + (narrow ? 26 : 30);
-  const bottom = (narrow && mode === "report" ? report.offsetHeight : desk.offsetHeight) + (narrow ? 8 : 12);
+  const bottom = desk.offsetHeight + (narrow ? 8 : 12);
   report.style.maxHeight = narrow ? "" : `${height - desk.offsetHeight - 76}px`;
   scene.resize(width, height, { top, bottom, left: narrow ? 4 : 24, right: narrow ? 4 : mode === "report" ? 440 : 24 });
   sides = "";

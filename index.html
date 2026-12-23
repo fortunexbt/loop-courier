@@ -37,7 +37,7 @@
         <div class="tools">
           <button id="rideAlong" class="plain" type="button" aria-pressed="false">Ride along</button>
           <button id="sound" class="plain" type="button" aria-pressed="false">Sound off</button>
-          <button id="helpButton" class="plain" type="button">How it works</button>
+          <button id="helpButton" class="plain" type="button"><span class="long">How it works</span><span class="short">Help</span></button>
         </div>
       </header>
 
@@ -67,6 +67,7 @@
         <div class="field"><input id="seed" name="seed" type="text" spellcheck="false" autocomplete="off" maxlength="40" /><button class="key" type="submit">Open</button></div>
       </form>
       <div class="actions"><button id="dailyCity" class="plain" type="button">Tonight’s city</button><button id="randomCity" class="plain" type="button">A random city</button><button id="copyCity" class="plain" type="button">Copy a link</button></div>
+      <div id="nights" role="group" aria-label="Nights of the week"></div>
       <p id="oldBest" class="small"></p>
       <button class="plain close" type="button" data-close>Close</button>
     </dialog>
