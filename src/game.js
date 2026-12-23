@@ -1009,9 +1009,10 @@ function spotCache(minute) {
 /** Lower the resolution when this machine cannot hold a steady rate, and give up the 3D when it crawls. */
 let crawls = 0;
 function pace() {
-  const early = paces.length === 10 && Math.min(...paces) > 140;
-  if (paces.length < 90 && !early) return;
-  const median = paces.sort((a, b) => a - b)[paces.length >> 1];
+  if (paces.length !== 10 && paces.length < 90) return;
+  const median = paces.toSorted((a, b) => a - b)[paces.length >> 1];
+  const early = median > 140;
+  if (paces.length === 10 && !early) return;
   paces = [];
   if (!scene.three) return;
   crawls = early ? crawls + 1 : 0;

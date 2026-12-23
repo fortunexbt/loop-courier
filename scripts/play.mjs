@@ -23,6 +23,8 @@ async function visit(path, { phone = false, reduced = true, flat = false } = {})
     const real = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : real.call(this, kind, ...rest); };
   });
+  // CI draws the 3D model on the CPU, where one page load can take over half a minute.
+  context.setDefaultTimeout(120000);
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(`${path}: ${error.message}`));
   page.on("console", (message) => { if (message.type() === "error") problems.push(`${path}: ${message.text()}`); });
