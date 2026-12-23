@@ -118,7 +118,7 @@ try {
     await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 });
     await page.mouse.move(to.x, to.y, { steps: 5 });
     assert.equal((await state(page)).proposal.splice.kind, "insert");
-    await page.screenshot({ path: `output/splice-${engine}.png` });
+    await page.screenshot({ path: `output/splice-${engine}.png`, timeout: 120000 });
     await page.mouse.up();
     const spliced = await state(page);
     assert.equal(spliced.tapeLeft, tapeLeft - 1);
@@ -127,7 +127,7 @@ try {
     const { earned, mode } = await state(page);
     assert.equal(mode, "report");
     await studied(page);
-    await page.screenshot({ path: `output/report-${engine}.png` });
+    await page.screenshot({ path: `output/report-${engine}.png`, timeout: 120000 });
     await page.reload();
     await page.waitForFunction(() => window.loopCourier);
     assert.match(await page.locator('#week [data-night="0"]').innerText(), new RegExp(`\\$${earned}`));
@@ -179,7 +179,7 @@ try {
       await page.touchscreen.tap(spot.x, spot.y);
     }
     assert.equal((await state(page)).loop.length, 3);
-    await page.screenshot({ path: `output/phone-${engine}.png` });
+    await page.screenshot({ path: `output/phone-${engine}.png`, timeout: 120000 });
     await page.context().close();
   });
 
@@ -189,7 +189,7 @@ try {
     await page.locator('[data-do="plan"]').click();
     await draw(page, [0, 3, 6]);
     assert.ok((await state(page)).loop.length >= 3);
-    await page.screenshot({ path: `output/flat-${engine}.png` });
+    await page.screenshot({ path: `output/flat-${engine}.png`, timeout: 120000 });
     await page.context().close();
   });
 

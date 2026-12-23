@@ -26,6 +26,8 @@ After a shift the coach goes back to every minute, tries every splice that was l
 
 It judges the splice twice. Once on what happened, and once on only the orders the radio had called by then. The second number is what "you could have known" means. On some nights the radio hadn't told you enough.
 
+![The shift report. The solver won, $245 to $197. The desk says the night turned at 22:09 and offers to take over from there.](docs/report.webp)
+
 Then you can take over from that minute, with the bag, the street position and the tape you had. Drag along the chart to see the best splice left at any other minute and take over there instead.
 
 "One splice" has a strict meaning: everything you did up to that minute, this splice, then nothing more. It has to fit in the tape you still had. [How well the advice holds up](docs/coach.md) has the measurements, including where it does badly.
