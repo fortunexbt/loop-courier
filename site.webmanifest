@@ -1,12 +1,12 @@
 {
   "name": "Loop Courier",
   "short_name": "Loop Courier",
-  "description": "Draw one delivery loop through a seeded city and keep parcels moving for two minutes.",
+  "description": "Ride a delivery loop through a night city, then find the splice that would have earned the most.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0e1c33",
-  "theme_color": "#0e1c33",
+  "background_color": "#15100e",
+  "theme_color": "#15100e",
   "icons": [
     {
       "src": "assets/favicon.svg",

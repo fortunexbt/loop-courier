@@ -3,6 +3,8 @@ import { BOUNDS, COURIER_STRIDE, LANE_SAMPLES, STRIDE, buildCourierMesh } from "
 import { RIBBON_STRIDE } from "./ribbon.js";
 import * as glsl from "./shaders.js";
 
+/** @typedef {{x: number, y: number, dx: number, dy: number, pedal: number, lean: number, bag: number, hop: number, size: number}} Rider */
+
 const LIGHT_SCALE = 0.55;
 const MINE = [0.62, 0.9, 1];
 
@@ -85,6 +87,7 @@ export function createRenderer(canvas) {
   const f1 = (name, value) => gl.uniform1f(at(name), value);
   const bind = (name, unit, texture) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform1i(at(name), unit); };
 
+  /** @param {number} width @param {number} height @param {number} internal @param {number} [filter] */
   const texture = (width, height, internal, filter = gl.LINEAR) => {
     const made = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, made);
@@ -123,6 +126,7 @@ export function createRenderer(canvas) {
     gl.bindVertexArray(null);
     return array;
   };
+  /** @param {WebGLBuffer | null} buffer @param {Float32Array} data @param {number} [usage] */
   const fill = (buffer, data, usage = gl.STATIC_DRAW) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, usage); };
 
   const cityBuffer = gl.createBuffer();
@@ -205,7 +209,6 @@ export function createRenderer(canvas) {
   const setTape = (ribbon) => { fill(tapeBuffer, ribbon.data, gl.DYNAMIC_DRAW); counts.tape = ribbon.count; };
   const setTrail = (ribbon) => { fill(trailBuffer, ribbon.data, gl.DYNAMIC_DRAW); counts.trail = ribbon.count; };
 
-  /** @typedef {{x: number, y: number, dx: number, dy: number, pedal: number, lean: number, bag: number, hop: number, size: number}} Rider */
   /**
    * @param {{matrix: Float32Array, eye: number[], time: number, lamps: number, wet: number, rain: number, density: number, travel: number[],
    *   shut: number, awake: number, rider: Rider | null, rival: Rider | null, drawn: number, area: number[], focus: number[], tilt: number, flash: number, grain: number}} view

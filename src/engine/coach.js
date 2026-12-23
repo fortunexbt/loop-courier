@@ -87,7 +87,7 @@ export function turningPoint(night, opening, moves, minutes) {
 /** @typedef {NonNullable<ReturnType<typeof turningPoint>>} TurningPoint */
 
 /** The run a chance leads to: history up to its minute, the splice, then hands off. */
-export function withChance(night, opening, moves, chance) {
+export function withChance(moves, chance) {
   const before = moves.filter((move) => move.time <= chance.minute);
   return [...before, { time: Math.round(chance.minute / TICK) * TICK, splice: chance.splice }];
 }
@@ -95,7 +95,7 @@ export function withChance(night, opening, moves, chance) {
 /** What changes, in terms of doors, minutes and orders. */
 export function explainChance(night, opening, moves, chance) {
   const was = /** @type {Shift} */ (replay(night, opening, moves));
-  const would = /** @type {Shift} */ (replay(night, opening, withChance(night, opening, moves, chance)));
+  const would = /** @type {Shift} */ (replay(night, opening, withChance(moves, chance)));
   const gained = [];
   const lost = [];
   night.orders.forEach((order) => {

@@ -41,7 +41,7 @@ void main() {
   if (u_mirror < 0. && v_z < .05) discard;
   int mat = int(v_data.x + .5);
   vec3 n = normalize(v_normal), p = v_world, base = v_color;
-  vec3 moon = vec3(.050, .070, .105) * (.35 + .65 * max(dot(n, normalize(vec3(-.5, -.45, .75))), 0.));
+  vec3 moon = vec3(.040, .049, .068) * (.35 + .65 * max(dot(n, normalize(vec3(-.5, -.45, .75))), 0.));
   float fog = haze(p.xy);
   vec3 lit;
   if (mat == 4) {
@@ -88,8 +88,8 @@ void main() {
     vec2 uv = gl_FragCoord.xy / u_screen;
     vec3 mirror = vec3(0.);
     for (int i = 0; i < 6; i++) mirror += texture(u_reflection, uv + bend + vec2(0., float(i) * .011 - .012)).rgb;
-    lit = base + mirror / 6. * vec3(.78, .9, 1.) * 1.15 + lamps(p.xy) * vec3(.05, .055, .06) + tape(p.xy) * .10;
-    lit += vec3(.020, .032, .045) * smoothstep(.55, .95, a * .6 + b * .5);
+    lit = base + mirror / 6. * vec3(.8, .92, 1.) * 1.5 + lamps(p.xy) * vec3(.05, .055, .06) + tape(p.xy) * .10;
+    lit += vec3(.012, .017, .023) * smoothstep(.62, .8, a * .6 + b * .5);
   } else {
     vec3 spill = lamps(p.xy);
     float lift = mat == 9 ? .35 + .65 * clamp(1. - n.z, 0., 1.) : 1.;
@@ -168,9 +168,9 @@ export const beamFragment = `${COMMON}
 in vec3 v_normal, v_local, v_world; in float v_paint; out vec4 color;
 void main() {
   float x = v_local.x, side = abs(v_local.y);
-  float ahead = x > 0. ? smoothstep(3., 7., x) * smoothstep(34., 6., x) * smoothstep(x * .26 + 2.2, x * .05, side) : 0.;
+  float ahead = x > 0. ? smoothstep(3., 7., x) * smoothstep(30., 5., x) * smoothstep(x * .16 + 1.9, x * .03, side) : 0.;
   float behind = x < 0. ? smoothstep(-3., -4., x) * smoothstep(-14., -4., x) * smoothstep(3.4, .3, side) : 0.;
-  color = vec4((vec3(1., .88, .66) * ahead * .42 + vec3(1., .06, .02) * behind * .5) * mix(.2, 1., u_lamps) * (1. - haze(v_world.xy)), 0.);
+  color = vec4((vec3(1., .88, .66) * ahead * .16 + vec3(1., .06, .02) * behind * .32) * mix(.2, 1., u_lamps) * (1. - haze(v_world.xy)), 0.);
 }`;
 
 /** Ribbons: position, side, distance, style. Style 0 mine, 1 cut away, 2 new, 3 solver, 4 trail, 5 my route in the report. */

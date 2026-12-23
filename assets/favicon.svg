@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Loop Courier">
-  <rect width="48" height="48" rx="11" fill="#0e1c33"/>
-  <path d="M13 12h21v24H13V12Z" fill="none" stroke="#f6f1e3" stroke-width="3.5" stroke-linejoin="round"/>
-  <circle cx="13" cy="12" r="5.5" fill="#ff5a6e"/>
-  <circle cx="34" cy="36" r="5.5" fill="#4cc3ff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#15100e" d="M0 0h48v48H0z"/><path d="M12 13h17l7 8v14H12z" fill="none" stroke="#bdeaff" stroke-width="6" stroke-linejoin="round"/><path d="M24 35h12V24" fill="none" stroke="#e3ff2e" stroke-width="6" stroke-linejoin="round"/></svg>

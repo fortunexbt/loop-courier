@@ -3,137 +3,85 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#0e1c33" />
-    <meta name="description" content="Draw one delivery loop through a seeded city, then keep parcels moving for two minutes with three chances to rewire the route. Free, in the browser, with a new daily city." />
-    <title>Loop Courier, a route-drawing delivery game</title>
+    <meta name="theme-color" content="#15100e" />
+    <meta name="description" content="Ride a delivery loop through a night city. After the shift, every splice you could have made is ridden to midnight, and you get the handlebars back at the minute that mattered most." />
+    <title>Loop Courier: find the minute your route turned</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Loop Courier" />
     <meta property="og:title" content="Loop Courier" />
-    <meta property="og:description" content="Draw one delivery loop. Your courier rides it for two minutes. Same city for everyone each day." />
+    <meta property="og:description" content="Ride a delivery loop through a night city. Then see the one splice, out of every splice at every minute, that would have earned the most, and take over from there." />
     <meta property="og:url" content="https://loop-courier-game.vercel.app/" />
     <meta property="og:image" content="https://loop-courier-game.vercel.app/assets/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Loop Courier: a white delivery loop joining red, blue and gold stations on a night transit map." />
+    <meta property="og:image:alt" content="A model city at night seen from above, with a delivery loop laid through its streets as a line of light." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
-    <link rel="preload" href="assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <link rel="modulepreload" href="src/game.js" />
   </head>
   <body>
-    <a class="skip-link" href="#routeControls">Skip to dispatch controls</a>
-    <main id="app" data-mode="draw">
-      <div class="screen">
-        <canvas id="game" tabindex="0" role="application" aria-label="Loop Courier transit map" aria-describedby="gameInstructions accessibleState"></canvas>
-        <p id="gameInstructions" class="sr-only">Draw a closed route with a pointer or touch. Circle stations are pickups and square stations are dropoffs. Connect a matching color pair and close the loop, then dispatch your courier. You can also build a route with the station buttons under Build by station in the manifest.</p>
-        <p id="accessibleState" class="sr-only" aria-live="polite"></p>
-
-        <header class="topbar">
-          <div class="brand">
-            <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <path d="M13 12h21v24H13V12Z" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" />
-              <circle cx="13" cy="12" r="5.5" fill="#ff5a6e" /><circle cx="34" cy="36" r="5.5" fill="#4cc3ff" />
-            </svg>
-            <h1>Loop Courier</h1>
-          </div>
-          <button id="btnCity" class="city-plate" type="button" popovertarget="cityMenu" aria-haspopup="dialog" title="City options">
-            <span class="plate-code"><span id="seedBadge" class="plate-kind">Daily city</span><strong id="cityCode">METRO-7</strong></span>
-            <span class="plate-best">Best <span id="bestScore">none yet</span></span>
-            <svg class="plate-caret" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
-          </button>
-          <div class="tools">
-            <button id="btnTutorial" class="icon-button" type="button" title="How to play (T)" aria-label="How to play"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M7.8 7.8a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.8-1.1 1.5v.4M10 14.3v.1" /></svg></button>
-            <button id="btnFullscreen" class="icon-button" type="button" title="Toggle fullscreen (F)" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" /></svg></button>
-          </div>
-
-          <div class="hud" role="group" aria-label="Shift status">
-            <div class="clock" id="clock" title="Time left in the shift">
-              <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="clock-face" cx="24" cy="24" r="20" /><circle id="clockRing" class="clock-ring" cx="24" cy="24" r="20" pathLength="100" /></svg>
-              <span id="statTime" class="clock-time" aria-label="Time left">2:00</span>
-            </div>
-            <p class="score"><span id="statScore">0</span><span class="score-unit">pts</span></p>
-            <p id="statCombo" class="combo" data-live="false"><span class="sr-only">Combo </span>×<span id="comboCount">0</span></p>
-            <div class="splices" title="Splices left (S)">
-              <span id="statSplices" class="sr-only">3 splices left</span>
-              <svg class="splice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5c5 0 5 10 10 10h5M2 17h5c5 0 5-10 10-10h5" /></svg>
-              <span class="splice-token" aria-hidden="true"></span><span class="splice-token" aria-hidden="true"></span><span class="splice-token" aria-hidden="true"></span>
-            </div>
-          </div>
-        </header>
-
-        <div id="cityMenu" class="city-menu" popover aria-label="City options">
-          <label class="seed"><span>City code</span><input id="seedInput" type="text" spellcheck="false" autocomplete="off" autocapitalize="characters" /></label>
-          <p class="city-menu-note">Anyone who opens the same code gets the same streets, orders and hazards.</p>
-          <div class="city-menu-actions">
-            <button id="btnDaily" type="button" title="Play the city shared by everyone today">Today’s city</button>
-            <button id="btnNewSeed" type="button" title="Generate a new city (N)">New city</button>
-            <button id="btnCopyLink" type="button" title="Copy a link to this city">Copy city link</button>
-            <button id="btnSound" type="button" aria-pressed="false">Sound off</button>
-          </div>
-        </div>
-
-        <div id="stage" class="stage" aria-hidden="true"></div>
-
-        <section id="routeControls" class="console" aria-label="Route and dispatch controls" tabindex="-1">
-          <div class="console-status">
-            <span id="phaseLabel" class="phase">Draw your route</span>
-            <p id="hint" class="hint" role="status" aria-live="polite"></p>
-          </div>
-          <div class="console-actions">
-            <div id="cargoStatus" class="cargo" aria-label="Parcels on board"></div>
-            <div class="plan-actions">
-              <button id="btnSuggest" type="button" title="Build a starter route through matching stations">Starter route</button>
-              <button id="btnUndo" type="button" title="Undo the last route point (Backspace)">Undo</button>
-              <button id="btnCloseLoop" type="button" title="Connect the last point to the first">Close loop</button>
-              <button id="btnResetLoop" type="button" title="Clear the route and redraw (R)">Clear</button>
-            </div>
-            <div class="run-actions">
-              <button id="btnSplice" type="button" title="Choose two route edges to splice (S)">Splice route</button>
-              <button id="btnPause" type="button" title="Pause or resume (Space)">Pause</button>
-            </div>
-            <button id="btnStart" class="dispatch" type="button" title="Dispatch your courier (Enter)">Dispatch courier</button>
-          </div>
-        </section>
-
-        <section id="tutorialDock" class="guide hidden" role="dialog" aria-labelledby="tutorialTitle" tabindex="-1">
-          <div class="guide-head"><h2 id="tutorialTitle">Connect the network</h2><span id="tutorialStep" class="guide-step">1/4</span></div>
-          <p id="tutorialBody" class="guide-body"></p>
-          <div class="guide-actions"><button id="btnTutSkip" type="button">Skip guide</button><button id="btnTutNext" class="guide-next" type="button">Next</button></div>
-        </section>
+    <main id="app" data-mode="opening">
+      <div id="stage">
+        <canvas id="city" aria-hidden="true"></canvas>
+        <div id="pins" role="group" aria-label="Addresses"></div>
       </div>
 
-      <aside id="hud" class="docket" aria-labelledby="docketTitle" tabindex="-1">
-        <div class="docket-head">
-          <h2 id="docketTitle">Manifest</h2>
-          <p id="routeStatus" class="docket-status" role="status">A good shift starts with a loop.</p>
+      <header class="top">
+        <h1 class="strip brand">Loop Courier</h1>
+        <button id="cityButton" class="plain" type="button"><span id="cityName">Tonight’s city</span></button>
+        <nav id="week" aria-label="Nights of the week"></nav>
+        <div class="tools">
+          <button id="rideAlong" class="plain" type="button" aria-pressed="false">Ride along</button>
+          <button id="sound" class="plain" type="button" aria-pressed="false">Sound off</button>
+          <button id="helpButton" class="plain" type="button">How it works</button>
         </div>
-        <ul class="lines" aria-label="Color lines">
-          <li class="line" data-color="red"><i aria-hidden="true"></i><span class="line-name">Red line</span><span id="contract-red" class="line-state"></span></li>
-          <li class="line" data-color="blue"><i aria-hidden="true"></i><span class="line-name">Blue line</span><span id="contract-blue" class="line-state"></span></li>
-          <li class="line" data-color="gold"><i aria-hidden="true"></i><span class="line-name">Gold line</span><span id="contract-gold" class="line-state"></span></li>
-        </ul>
-        <p class="docket-row"><span>Lap</span><strong id="routeLength">not set</strong></p>
-        <p class="docket-row"><span>Stations</span><strong id="routeCoverage">0 of 12</strong></p>
-        <p class="docket-row"><span>Delivered</span><strong id="statDelivered">0</strong></p>
-        <p class="docket-row"><span>Missed</span><strong id="statMissed">0</strong></p>
-        <p class="docket-note">More stations bring more orders. Every extra color you connect pays more per delivery.</p>
-        <details class="station-builder"><summary>Build by station</summary><p>Choose stations in order, then close your loop.</p><div id="stationPicker"></div></details>
-        <h3 class="log-title">Dispatch radio</h3>
-        <ul id="dispatchFeed" class="log" aria-live="polite" aria-relevant="additions"></ul>
-      </aside>
+      </header>
 
-      <section id="modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
-        <div class="receipt">
-          <p class="receipt-brand">Loop Courier shift report</p>
-          <h2 id="modalTitle" class="receipt-title">Shift complete</h2>
-          <div id="modalBody" class="receipt-body"></div>
-          <div class="share-row"><button id="btnShareResult" type="button">Share result</button><p id="shareStatus" class="share-status" role="status"></p></div>
-          <div class="receipt-actions"><button id="btnModalSecondary" type="button">New city</button><button id="btnModalReplan" type="button">Edit this route</button><button id="btnModalPrimary" class="dispatch" type="button">Run it again</button></div>
+      <section id="desk" aria-label="Dispatch desk">
+        <div class="say">
+          <div class="meters" id="meters">
+            <p class="time" id="time">20:00</p>
+            <p class="cash"><b id="cash">$0</b> <span id="target"></span></p>
+            <p class="tape" id="tape"></p>
+          </div>
+          <h2 id="headline"></h2>
+          <div id="detail"></div>
+          <div class="actions" id="actions"></div>
         </div>
+        <div class="chart" id="chart"></div>
       </section>
+
+      <aside id="report" aria-label="Shift report" hidden></aside>
+      <p id="live" class="unseen" role="status" aria-live="polite"></p>
     </main>
-    <script type="module" src="main.js"></script>
+
+    <dialog id="cityDialog" aria-labelledby="cityTitle">
+      <h2 id="cityTitle">Pick a city</h2>
+      <p>A code draws the whole city: streets, addresses, orders and weather. The same code gives everyone the same week.</p>
+      <form id="cityForm" method="dialog">
+        <label for="seed">City code</label>
+        <div class="field"><input id="seed" name="seed" type="text" spellcheck="false" autocomplete="off" maxlength="40" /><button class="key" type="submit">Open</button></div>
+      </form>
+      <div class="actions"><button id="dailyCity" class="plain" type="button">Tonight’s city</button><button id="randomCity" class="plain" type="button">A random city</button><button id="copyCity" class="plain" type="button">Copy a link</button></div>
+      <p id="oldBest" class="small"></p>
+      <button class="plain close" type="button" data-close>Close</button>
+    </dialog>
+
+    <dialog id="help" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">How it works</h2>
+      <p>You ride one closed loop of addresses, again and again, from 20:00 to midnight. Pass a door while a parcel is ready and it goes in the bag. Pass its destination before the deadline and you are paid. The bag holds three.</p>
+      <p><b>Draw.</b> Drag from door to door. The tape follows the streets. Tap a door to add or skip it.</p>
+      <p><b>Splice.</b> While riding, pull the tape. Drop it on a door to add that stop. Drop it on another stretch of tape to cross the two over, which reverses the run between them. You see what it is worth on the orders you have heard before you let go.</p>
+      <p><b>By keyboard.</b> Tab to a door and press Enter to add it or pick it up. Pick two doors on the loop to flip the run between them. Space pauses, Escape cancels.</p>
+      <p><b>The solver</b> knows every order in advance but gets one loop and no splices. It is a strong heuristic, not a proven best. The ceiling is proven: no ride of any shape could earn more.</p>
+      <p><b>The turning point.</b> After the shift, every legal splice at every minute is ridden out to midnight. The report shows the one worth the most, says whether you could have known, and lets you take over from there.</p>
+      <button class="key" type="button" data-close>Close</button>
+    </dialog>
+    <noscript><p class="noscript">Loop Courier needs JavaScript to ride.</p></noscript>
+    <script type="module" src="src/game.js"></script>
   </body>
 </html>

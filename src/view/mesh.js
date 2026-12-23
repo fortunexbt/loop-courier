@@ -119,6 +119,7 @@ function tree(builder, rng, x, y, ground, size) {
   const rings = [[0.35, 0.55], [0.72, 1], [1.25, 0.72]];
   const turn = rng() * 6;
   const sides = 6;
+  /** @param {number[]} layer */
   const ring = ([height, radius]) => Array.from({ length: sides }, (_, index) => {
     const angle = turn + (index / sides) * Math.PI * 2;
     return { x: x + Math.cos(angle) * radius * size, y: y + Math.sin(angle) * radius * size, z: ground + height * size };
@@ -153,7 +154,7 @@ export function buildCityMesh(city, nightIndex) {
   const lights = [];
   /** @type {{x: number, y: number, color: number[], reach: number, power: number}[]} */
   const pools = [];
-  const asphalt = [0.055, 0.058, 0.066];
+  const asphalt = [0.115, 0.112, 0.112];
   const stone = [0.2, 0.19, 0.18];
 
   for (const face of city.faces) {
@@ -200,7 +201,7 @@ export function buildCityMesh(city, nightIndex) {
     }
     const shade = 0.9 + rng() * 0.25;
     builder.skirt(block, 0, kerb, MAT.pavement, [0.2, 0.19, 0.18]);
-    builder.cap(block, kerb, MAT.pavement, [0.135 * shade, 0.13 * shade, 0.128 * shade]);
+    builder.cap(block, kerb, MAT.pavement, [0.23 * shade, 0.215 * shade, 0.2 * shade]);
     const plot = inset(block, face.sides.map((side) => (side < 0 ? 0.6 : side === ROAD.alley ? 1.6 : 3.4)));
     if (!plot || areaOf(plot) < 40) continue;
     const target = face.play ? look.lot : look.lot * 2.2;

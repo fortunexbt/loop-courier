@@ -51,3 +51,4 @@ jobs:
         with:
           name: loop-courier-browser-smoke-${{ matrix.browser }}
           path: output/
+          if-no-files-found: ignore

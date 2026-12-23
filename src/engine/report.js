@@ -1,8 +1,7 @@
 // After the shift: where the minutes went, order by order, and the one change that would have paid most.
-import { HANDOVER, SHIFT } from "./night.js";
-import { ABOARD, DELIVERED, Shift } from "./shift.js";
+import { SHIFT } from "./night.js";
+import { DELIVERED, Shift, spliced } from "./shift.js";
 import { openSplices } from "./moves.js";
-import { spliced } from "./shift.js";
 
 /** @typedef {import("./shift.js").Shift} ShiftRun */
 
@@ -50,7 +49,11 @@ export function minutesDelayed(run) {
   return lost;
 }
 
-/** Why an order did not pay, from the log. @param {ShiftRun} run @param {number} id */
+/**
+ * Why an order did not pay, from the log.
+ * @param {ShiftRun} run @param {number} id
+ * @returns {{kind: string, at: number, spare?: any, over?: any, by?: any, back?: any}}
+ */
 export function reasonFor(run, id) {
   const order = run.night.orders[id];
   if (run.status[id] === DELIVERED) return { kind: "delivered", at: run.doneAt[id], spare: order.due - run.doneAt[id] };
@@ -117,5 +120,3 @@ export function earningSteps(run) {
     return { time: event.time, total };
   });
 }
-
-export { ABOARD, HANDOVER };
