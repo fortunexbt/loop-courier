@@ -120,7 +120,7 @@ try {
     await page.screenshot({ path: `output/report-${engine}.png` });
     await page.reload();
     await page.waitForFunction(() => window.loopCourier);
-    assert.match(await page.locator('[data-night="0"]').innerText(), new RegExp(`\\$${earned}`));
+    assert.match(await page.locator('#week [data-night="0"]').innerText(), new RegExp(`\\$${earned}`));
     await page.context().close();
   });
 

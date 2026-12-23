@@ -1,7 +1,7 @@
 // The opponent. It knows every order of the night in advance but must commit to one loop:
 // no splices. It is a heuristic (greedy insertion, then large neighbourhood search with relocate,
 // swap and 2-opt polishing), so its loop is strong but not proven best.
-import { between, createRng, intBetween } from "./rng.js";
+import { between, createRng, intBetween, shuffled } from "./rng.js";
 import { MIN_STOPS, Shift } from "./shift.js";
 
 /** @typedef {import("./night.js").Night} Night */
@@ -104,6 +104,11 @@ export function createSolver(night, { evaluations = 160000 } = {}) {
     return [order.from, order.to];
   }
 
+  function scramble() {
+    const places = shuffled(rng, night.city.places.map((_, place) => place));
+    return places.slice(0, intBetween(rng, 3, places.length + 1));
+  }
+
   return {
     get best() { return best; },
     get spent() { return spent; },
@@ -113,7 +118,10 @@ export function createSolver(night, { evaluations = 160000 } = {}) {
       const stop = Math.min(evaluations, spent + count);
       while (spent < stop) {
         const tear = between(rng, 0.2, 0.75);
-        const kept = rng() < 0.12 ? restart() : current.stops.filter(() => rng() > tear);
+        const draw = rng();
+        // Now and then start from a random loop: some of the best loops hold several stops that
+        // only pay together, and growing one order at a time never reaches them.
+        const kept = draw < 0.08 ? restart() : draw < 0.2 ? scramble() : current.stops.filter(() => rng() > tear);
         const base = kept.length >= MIN_STOPS ? kept : restart();
         const rebuilt = polish(growGreedily(night, base, evaluate(base), evaluate, () => rng() < 0.35), evaluate);
         // A threshold rather than exp(): Math.exp may differ in the last bit between browsers.
