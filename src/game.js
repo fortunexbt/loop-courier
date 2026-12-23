@@ -458,12 +458,14 @@ const changes = (point) => ({ gained: point.reason.gained.map((entry) => entry.i
 
 /** Dragging along the chart: the best splice still open at that minute. */
 function renderScrub() {
+  if (!shown) return;
   const entry = study.minutes[Math.round(scrub) - 1];
   const best = entry?.best;
+  const stops = /** @type {Shift} */ (replay(night, shown.opening, shown.moves, Math.round(scrub))).upcoming();
   words(
-    `${clock(scrub)}`,
+    clock(scrub),
     paragraphs(best?.gain > 0
-      ? [`Best splice still open: ${lower(describeSplice(night, best.splice, /** @type {Shift} */ (replay(night, shown.opening, shown.moves, Math.round(scrub))).upcoming()))}, worth ${money(best.gain)}.`,
+      ? [`Best splice still open: ${lower(describeSplice(night, best.splice, stops))}, worth ${money(best.gain)}.`,
         best.seemed > 0 ? `On the orders called by then it looked ${money(best.seemed)} better.` : "On the orders called by then it did not look worth making."]
       : [entry ? "No splice left at this minute would have earned more." : "Still riding this one out."]),
     best?.gain > 0 ? button("takeScrub", `Take over at ${clock(scrub)}`, "key") : button("plan", "Plan your own loop"),
