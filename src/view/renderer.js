@@ -151,7 +151,7 @@ export function createRenderer(canvas) {
   fill(riderBuffer, rider);
   const riderArray = layout([[riderBuffer, COURIER_STRIDE, 0, [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 2, 9]]]]);
   const dropBuffer = gl.createBuffer();
-  const DROPS = 1500;
+  const DROPS = 2600;
   fill(dropBuffer, Float32Array.from({ length: DROPS * 4 }, () => Math.random()));
   const dropArray = layout([[dropBuffer, 4, 1, [[0, 4, 0]]]]);
   const empty = gl.createVertexArray();
@@ -220,7 +220,7 @@ export function createRenderer(canvas) {
       use(entry);
       gl.uniformMatrix4fv(at("u_matrix"), false, view.matrix);
       gl.uniform4f(at("u_bounds"), BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
-      f1("u_time", view.time); f1("u_lamps", view.lamps); f1("u_wet", view.wet); f1("u_rain", view.rain); f1("u_mirror", mirror);
+      f1("u_time", view.time); f1("u_lamps", view.lamps); f1("u_wet", view.wet); f1("u_rain", view.rain); f1("u_mirror", mirror); f1("u_near", view.near);
     };
     const surface = (to, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, w, h); };
     const additive = () => { gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); };
@@ -228,7 +228,7 @@ export function createRenderer(canvas) {
 
     const tape = (flat, widen, alpha) => {
       shared(programs.tape);
-      f1("u_flat", flat); f1("u_widen", widen); f1("u_alpha", alpha); f1("u_drawn", view.drawn); f1("u_dim", 1); f1("u_near", view.near);
+      f1("u_flat", flat); f1("u_widen", widen); f1("u_alpha", alpha); f1("u_drawn", view.drawn); f1("u_dim", 1); f1("u_rain", view.rain);
       gl.uniform3fv(at("u_mine"), MINE);
       if (counts.trail) { gl.bindVertexArray(trailArray); gl.drawArrays(gl.TRIANGLES, 0, counts.trail); }
       if (counts.tape) { gl.bindVertexArray(tapeArray); gl.drawArrays(gl.TRIANGLES, 0, counts.tape); }
@@ -355,7 +355,7 @@ export function createRenderer(canvas) {
     use(programs.finish);
     surface(null, width, height);
     bind("u_image", 0, scene.image); bind("u_bloom", 1, bloom[0].image); bind("u_soft", 2, soft[2].image);
-    f1("u_time", view.time); f1("u_grain", view.grain); f1("u_tilt", view.tilt); f1("u_flash", view.flash); f1("u_near", view.near);
+    f1("u_time", view.time); f1("u_grain", view.grain); f1("u_tilt", view.tilt); f1("u_flash", view.flash); f1("u_near", view.near); f1("u_rain", view.rain);
     gl.uniform2f(at("u_focus"), view.focus[0], view.focus[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

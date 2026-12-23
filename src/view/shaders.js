@@ -45,10 +45,10 @@ void main() {
   float fog = haze(p.xy);
   vec3 lit;
   if (mat == 4) {
-    vec2 out2 = p.xy + n.xy * 5.;
+    vec2 out2 = p.xy + n.xy * 5.; float up = max(v_uv.y, 0.);
     vec3 spill = lamps(out2);
-    vec3 near = spill * (exp(-v_uv.y / 9.) * 1.5 + .07);
-    lit = base * (moon + near + tape(out2) * exp(-v_uv.y / 13.) * 1.7 + beam(out2) * exp(-v_uv.y / 10.));
+    vec3 near = spill * (exp(-up / 9.) * 1.5 + .07);
+    lit = base * (moon + near + tape(out2) * exp(-up / 13.) * 1.7 + beam(out2) * exp(-up / 10.));
     // Windows, faded to their average once they are smaller than a pixel.
     vec2 cell = v_uv / vec2(2.7, 3.5), id = floor(cell), f = fract(cell);
     vec2 px = max(fwidth(cell), 1e-4);
@@ -113,6 +113,8 @@ void main() {
       lit += spill * spill * gloss * u_wet * .11;
     }
   }
+  // A corner sample can land outside its triangle and blow up; one such pixel would bloom into a flare.
+  lit = clamp(lit, 0., 5.); if (!(lit.r + lit.g + lit.b < 99.)) lit = base;
   color = vec4(mix(lit, HAZE * mix(.5, 1., u_lamps), fog * .93), 1.);
 }`;
 
@@ -141,7 +143,7 @@ void main() {
   float t = fract(a_lane.y + travel * a_lane.w / a_lane.z);
   float at = t * float(${64 - 1}); int i = int(floor(at)); float f = at - float(i); int row = int(a_lane.x + .5);
   vec4 a = texelFetch(u_lanes, ivec2(i, row), 0), b = texelFetch(u_lanes, ivec2(min(i + 1, ${64 - 1}), row), 0);
-  vec2 spot = mix(a.xy, b.xy, f), way = normalize(mix(a.zw, b.zw, f));
+  vec2 spot = mix(a.xy, b.xy, f), way = mix(a.zw, b.zw, f); way = dot(way, way) < .01 ? a.zw : normalize(way);
   float busy = a_car.y > .5 ? u_density : .55;
   float show = step(a_car.x, busy) * smoothstep(0., .03, t) * smoothstep(1., .97, t);
   if (a_car.w > .5 && a_car.w < 1.5) show *= 1. - u_shut;
@@ -227,12 +229,12 @@ void main() {
 }`;
 
 export const rainVertex = `${COMMON}
-layout(location=0) in vec4 a_drop; uniform mat4 u_matrix; uniform vec4 u_area; out float v_a;
+layout(location=0) in vec4 a_drop; uniform mat4 u_matrix; uniform vec4 u_area; uniform float u_near; out float v_a;
 void main() {
   float end = float(gl_VertexID & 1); float z = mod(a_drop.z * 150. - u_time * (170. + a_drop.w * 60.), 150.);
   vec2 xy = u_area.xy + (a_drop.xy - .5) * u_area.zw + vec2(z * .10, z * .05);
-  gl_Position = u_matrix * vec4(xy + vec2(.9, .45) * end, z + 8. * end, 1.);
-  v_a = (.35 + .65 * a_drop.w) * end;
+  gl_Position = u_matrix * vec4(xy + vec2(.9, .45) * end * mix(4., 1., u_near), z + 8. * end * mix(4., 1., u_near), 1.);
+  v_a = (.35 + .65 * a_drop.w) * end * mix(1.7, 1., u_near);
 }`;
 export const rainFragment = `${COMMON}
 in float v_a; out vec4 color; void main() { color = vec4(vec3(.46, .56, .68) * v_a * .30 * u_rain, 0.); }`;
@@ -241,7 +243,7 @@ export const quadVertex = `#version 300 es
 out vec2 v_uv; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); v_uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 export const downFragment = `#version 300 es
 precision highp float; in vec2 v_uv; uniform sampler2D u_image; uniform vec2 u_texel; uniform float u_first; out vec4 color;
-vec3 tap(vec2 o) { vec3 c = texture(u_image, v_uv + o * u_texel).rgb; return min(c, vec3(9.)); }
+vec3 tap(vec2 o) { vec3 c = texture(u_image, v_uv + o * u_texel).rgb; return min(c, vec3(4.)); }
 void main() { vec3 c = tap(vec2(0)) * .25 + (tap(vec2(-1, -1)) + tap(vec2(1, -1)) + tap(vec2(-1, 1)) + tap(vec2(1, 1))) * .125
   + (tap(vec2(-2, 0)) + tap(vec2(2, 0)) + tap(vec2(0, -2)) + tap(vec2(0, 2))) * .0625;
   if (u_first > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.22, 1.1, l); } color = vec4(c, 1.); }`;
@@ -250,13 +252,15 @@ precision highp float; in vec2 v_uv; uniform sampler2D u_image; uniform vec2 u_t
 void main() { vec3 c = texture(u_image, v_uv).rgb * .25;
   for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., (i & 1) == 0 ? -1. : 1.); c += texture(u_image, v_uv + o * u_texel).rgb * .1875; } color = vec4(c, 1.); }`;
 export const finishFragment = `#version 300 es
-precision highp float; in vec2 v_uv; uniform sampler2D u_image, u_bloom, u_soft; uniform float u_time, u_grain, u_tilt, u_flash, u_near; uniform vec2 u_focus; out vec4 color;
+precision highp float; in vec2 v_uv; uniform sampler2D u_image, u_bloom, u_soft; uniform float u_time, u_grain, u_tilt, u_flash, u_near, u_rain; uniform vec2 u_focus; out vec4 color;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   // Focus falls off towards the near and far edges, which is what makes a street look like a model.
   float blur = u_tilt * smoothstep(u_focus.y * .72, u_focus.y * 1.6, abs(v_uv.y - u_focus.x));
   vec3 c = mix(texture(u_image, v_uv).rgb, texture(u_soft, v_uv).rgb, blur) + texture(u_bloom, v_uv).rgb * .62;
   c *= mix(1.55, .82, u_near) + u_flash;
+  // Rain takes the warmth out of the air and leaves the streets shining.
+  c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.86, 1., 1.16), u_rain * .38);
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   c += (hash(gl_FragCoord.xy + fract(u_time) * 91.) - .5) * .022 * u_grain;

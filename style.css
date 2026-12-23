@@ -125,12 +125,13 @@ button:disabled { opacity: .4; cursor: default; }
 #report h3 { margin: 22px 0 7px; font-size: 16px; font-weight: 780; font-stretch: 104%; }
 #report p { margin-top: 8px; text-wrap: pretty; }
 #report .actions { padding-top: 14px; }
-#report .plain { background: #dfe1db; color: var(--ink); }
-#report .plain:hover { background: #cdd0c8; }
+#report .plain, dialog .actions .plain { background: #dfe1db; color: var(--ink); }
+#report .plain:hover, dialog .actions .plain:hover { background: #cdd0c8; }
 #report .key { background: var(--ink); color: var(--strip); }
 #report .key:hover { background: #3a322d; }
 .sums { width: 100%; border-collapse: collapse; }
 .sums th, .sums td { text-align: right; padding: 5px 0; font-weight: 560; font-variant-numeric: tabular-nums; }
+.sums td, .sums thead th + th { padding-left: 14px; }
 .sums th:first-child { text-align: left; }
 .sums thead th { color: #6a625b; font-size: 13px; padding-bottom: 2px; }
 .sums tbody tr { border-top: 1px solid #cfd1ca; }
