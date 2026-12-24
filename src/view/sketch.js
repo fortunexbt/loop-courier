@@ -20,10 +20,14 @@ export function createSketch(canvas) {
       const { width, height } = canvas;
       const trace = (points, close) => {
         context.beginPath();
-        points.forEach((point, index) => {
+        let joined = false;
+        for (const point of points) {
           const spot = project(matrix, point.x, point.y, 0);
-          context[index ? "lineTo" : "moveTo"](((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height);
-        });
+          // Behind the camera a point lands mirrored, so a block is left out and a line is broken there.
+          if (spot.w < 1) { if (close) return context.beginPath(); joined = false; continue; }
+          context[joined ? "lineTo" : "moveTo"](((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height);
+          joined = true;
+        }
         if (close) context.closePath();
       };
       context.fillStyle = "#3a2a1e";

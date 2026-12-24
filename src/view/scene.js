@@ -44,6 +44,8 @@ export function createScene(canvas, { reduced }) {
   const riders = { mine: null, rival: null };
   const trail = [];
   let slow = 0;
+  /** Milliseconds each of the first three 3D frames took to finish. */
+  const costs = [];
   let closeness = 1;
 
   function setNight(next) {
@@ -235,6 +237,7 @@ export function createScene(canvas, { reduced }) {
       renderer.setTrail(buildRibbons([{ points: trail.map((point, index) => ({ ...point, fade: (index / trail.length) ** 1.6 })), style: STYLE.trail, width: 1.9 }]));
       const centre = groundAt(matrix, 0, 0);
       const focusY = (insets.bottom + (height - insets.bottom - insets.top) / 2) / height;
+      const began = performance.now();
       renderer.draw({
         matrix, eye, time: clock, lamps, wet, rain: reduced ? 0 : rain, density, travel, shut, awake,
         rider: riders.mine, rival: riders.rival, drawn,
@@ -242,6 +245,13 @@ export function createScene(canvas, { reduced }) {
         focus: [focusY, near > 0.4 ? 0.6 : (height - insets.bottom - insets.top) / height / 2],
         tilt: 0.85, near, flash, grain: reduced ? 0 : 1,
       });
+      // Draw calls only queue. A CPU renderer takes twenty frames at full speed, then freezes the page
+      // for half a minute while it catches up. Reading a pixel back waits for the frame to be finished.
+      if (costs.length < 3) {
+        const { gl } = renderer;
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+        costs.push(performance.now() - began);
+      }
     } else sketch?.draw({ matrix, tapeLines, riders, lamps });
   }
 
@@ -268,6 +278,8 @@ export function createScene(canvas, { reduced }) {
 
   return {
     get three() { return Boolean(renderer); },
+    /** The quickest of the first three 3D frames, in milliseconds. */
+    get cost() { return costs.length === 3 ? Math.min(...costs) : 0; },
     /** Swap the 3D model for the flat map. A canvas keeps its first kind of context, so it is replaced. */
     flatten() {
       if (!renderer) return;

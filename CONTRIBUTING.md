@@ -40,3 +40,7 @@ The browser run saves screenshots in `output/`. Look at them.
 ## Deploying
 
 `npm run build` writes `site/`, a static folder with relative URLs. Vercel builds it from `vercel.json`, and the Pages workflow publishes the same folder on a push to `main`.
+
+## Font
+
+`assets/fonts/anybody.woff2` is a subset of `Anybody[wdth,wght].ttf` from [google/fonts](https://github.com/google/fonts/tree/main/ofl/anybody), under the SIL Open Font License, fetched 2026-12-23. SHA-256 of the source file: `b184bd7e6ca8348bbaecec98951565729d7e89b7872d4898a1f9981342b5b64c`.
