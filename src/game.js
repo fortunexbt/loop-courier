@@ -1007,19 +1007,16 @@ function spotCache(minute) {
 }
 
 /** Lower the resolution when this machine cannot hold a steady rate, and give up the 3D when it crawls. */
-let crawls = 0;
 function pace() {
-  if (paces.length !== 10 && paces.length < 90) return;
-  const median = paces.toSorted((a, b) => a - b)[paces.length >> 1];
-  const early = median > 140;
-  if (paces.length === 10 && !early) return;
-  paces = [];
   if (!scene.three) return;
-  crawls = early ? crawls + 1 : 0;
-  if (crawls >= 2) scene.flatten();
-  else if (early) scene.setScale(0.5);
-  else if (median > 26 && scene.scale > 0.55) scene.setScale(scene.scale * 0.8);
-  else return;
+  if (paces.length >= 4 && paces.slice(-4).every((gap) => gap > 500)) scene.flatten();
+  else if (paces.length < 90) return;
+  else {
+    const median = paces.toSorted((a, b) => a - b)[paces.length >> 1];
+    paces = [];
+    if (median <= 26 || scene.scale <= 0.55) return;
+    scene.setScale(scene.scale * 0.8);
+  }
   measure();
 }
 

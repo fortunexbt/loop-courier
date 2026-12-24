@@ -14,7 +14,7 @@ const browser = await launchBrowser();
 const problems = [];
 let three = false;
 
-async function visit(path, { phone = false, reduced = true, flat = false } = {}) {
+async function visit(path, { phone = false, reduced = true, flat = false, crawl = false } = {}) {
   const context = await browser.newContext({
     viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
     isMobile: phone, hasTouch: phone, deviceScaleFactor: 1, reducedMotion: reduced ? "reduce" : "no-preference",
@@ -22,6 +22,9 @@ async function visit(path, { phone = false, reduced = true, flat = false } = {})
   if (flat) await context.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : real.call(this, kind, ...rest); };
+  });
+  if (crawl) await context.addInitScript(() => {
+    window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 600);
   });
   // CI draws the 3D model on the CPU, where one page load can take over half a minute.
   context.setDefaultTimeout(120000);
@@ -192,6 +195,16 @@ try {
     await draw(page, [0, 3, 6]);
     assert.ok((await state(page)).loop.length >= 3);
     await page.screenshot({ path: `output/flat-${engine}.png`, timeout: 120000 });
+    await page.context().close();
+  });
+
+  await step("a 3D model that crawls gives way to the flat map", async () => {
+    const page = await visit("?seed=METRO-7", { crawl: true });
+    await page.waitForFunction(() => !window.loopCourier.state.three);
+    await page.locator('[data-do="plan"]').click();
+    await draw(page, [0, 3, 6]);
+    assert.ok((await state(page)).loop.length >= 3);
+    await page.screenshot({ path: `output/crawl-${engine}.png` });
     await page.context().close();
   });
 
