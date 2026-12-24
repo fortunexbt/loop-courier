@@ -1009,7 +1009,8 @@ function spotCache(minute) {
 /** Lower the resolution when this machine cannot hold a steady rate, and give up the 3D when it crawls. */
 function pace() {
   if (!scene.three) return;
-  if (scene.cost > 250 || paces.length >= 4 && paces.slice(-4).every((gap) => gap > 250)) scene.flatten();
+  // The switch is for good, so a second of trouble from another program must not cause it.
+  if (scene.cost > 250 || paces.length >= 12 && paces.slice(-12).every((gap) => gap > 250)) scene.flatten();
   else if (paces.length < 90) return;
   else {
     const median = paces.toSorted((a, b) => a - b)[paces.length >> 1];
