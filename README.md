@@ -4,6 +4,8 @@ Ride a delivery loop through a night city. When the shift ends, see the one spli
 
 [Play tonight's city](https://loop-courier-game.vercel.app/) or [open city METRO-7](https://loop-courier-game.vercel.app/?seed=METRO-7). It runs in the browser, with a mouse, a finger or a keyboard. No account.
 
+**Zero dependencies.** The game is plain JavaScript on the browser's own WebGL2 and Web Audio: no packages and no game engine. TypeScript checks the types and Playwright drives the browser tests, and neither one ships.
+
 [![A model city at night seen from above. A delivery loop runs through its streets as a line of pale light, and a chart below shows what the best splice was worth at every minute of the shift.](docs/opening.webp)](https://loop-courier-game.vercel.app/)
 
 ## The night
